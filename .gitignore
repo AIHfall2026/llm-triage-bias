@@ -6,3 +6,5 @@ data/raw/
 *.csv.gz
 results/raw/
 .env
+Papers/
+Papers.zip
