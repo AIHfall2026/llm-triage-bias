@@ -8,3 +8,11 @@ results/raw/
 .env
 Papers/
 Papers.zip
+*.aux
+*.log
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz

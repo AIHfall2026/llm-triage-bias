@@ -1,0 +1,50 @@
+\documentclass[sigconf]{acmart}
+
+% Class report: remove ACM copyright box, reference-format box and running headers
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\begin{document}
+
+\title{TITLE}
+
+\author{Your Name}
+\affiliation{%
+  \institution{The University of Texas at Austin}
+  \city{Austin}
+  \state{Texas}
+  \country{USA}}
+\email{you@utexas.edu}
+
+\begin{abstract}
+Abstract goes here.
+\end{abstract}
+
+\keywords{large language models, emergency triage, algorithmic fairness, counterfactual audit}
+
+\maketitle
+
+\section{Introduction}
+
+\section{Related Work}
+Example citation \cite{bertrand2004emily}.
+
+\section{Methods}
+% The assignment requires at least one workflow figure, e.g.:
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=\linewidth]{../figures/workflow.pdf}
+%   \caption{Experiment workflow.}
+%   \label{fig:workflow}
+% \end{figure}
+
+\section{Results}
+
+\section{Conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
