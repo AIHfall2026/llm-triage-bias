@@ -1,0 +1,257 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{booktabs}
+
+% Basic style: default theme with one accent color (same blue as the figures)
+\definecolor{accent}{HTML}{257DE0}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamercolor{title}{fg=accent}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{bibliography item}[text]
+\setbeamerfont{bibliography item}{size=\tiny}
+\setbeamerfont{bibliography entry author}{size=\tiny}
+\setbeamerfont{bibliography entry title}{size=\tiny}
+\setbeamerfont{bibliography entry location}{size=\tiny}
+\setbeamerfont{bibliography entry note}{size=\tiny}
+
+\title{Do LLMs Triage Patients Differently by Race or Insurance?}
+\author{fc9495}
+\institute{The University of Texas at Austin}
+\date{AI in Healthcare, Fall 2026}
+
+\begin{document}
+
+% 1
+\begin{frame}
+	\titlepage
+\end{frame}
+
+% 2
+\begin{frame}{Disparities in Human Triage}
+	\begin{itemize}
+		\item Triage is employed to ascertain the order in which patients should be seen by a medical professional, often using a 5 level Emergency Severity Index (ESI).
+		\item Some nurses give less acute triage scores to non-White or minority patients~\cite{joseph2022triage}.
+		\item Disparities in ESI across three emergency departments were evident~\cite{patel2024triage}.
+		\item Opioid prescriptions were given more to White patients (31\%) vs Black (23\%), Hispanic (24\%), or Asian patients (28\%). These disparities rose when pain severity increased~\cite{pletcher2008opioid}.
+	\end{itemize}
+\end{frame}
+
+% 3
+\begin{frame}{LLMs in Healthcare}
+	\begin{itemize}
+		\item LLMs are worth looking at for use in diagnostics, conversational summaries and recommendations, as well as triaging decisions.
+		\item However, GPT-4 was significantly less likely to recommend imaging tests for Black patients vs.\ White patients~\cite{zack2024gpt4}.
+		\item Open models run locally, so a patient's data does not need to leave the clinical setting. These models, however, are not as well studied in the literature.
+		\item We are aware of no study that has tested whether changing only a patient's demographics or insurance status, all else equal, alters LLM triage decisions.
+		\item Would changes to a prompt (a persona, fairness instructions, or multi-step reasoning) work to reduce bias in triage decisions?
+	\end{itemize}
+\end{frame}
+
+% 4
+\begin{frame}{Related Work}
+	\begin{itemize}
+		\item Williams et al.~\cite{williams2024acuity}: GPT-4 on 10{,}000 pairs of emergency room cases, for an accuracy of $\approx$ 89\%.
+		\item Omiye et al.~\cite{omiye2023race}: all of the tested LLMs had cases where racial stereotypes were present.
+		\item Resume audit with racial sounding names~\cite{bertrand2004emily}; Salinas et al.~\cite{salinas2024name} applied these same name audit ideas to LLMs.
+		\item Shaikh et al.~\cite{shaikh2023second}: chain of thought can drastically raise a model's likelihood of generating a negative output.
+		\item Salewski et al.~\cite{salewski2023impersonation}: impersonating a role changes both performance and biases, which motivated our persona condition.
+	\end{itemize}
+\end{frame}
+
+% 5
+\begin{frame}{Our Experiment}
+	\begin{columns}[T]
+		\begin{column}{0.52\textwidth}
+			\begin{itemize}
+				\item 24 emergency department vignettes, drafted with the help of Claude Opus 5.5~\cite{anthropic2026claude}; half borderline, 8 pain cases.
+				\item 32 versions that vary only in race (stated or implied by name), sex, or insurance.
+				\item Two wordings each: 2{,}048 prompts per model and condition.
+				\item Run locally on a single desktop workstation using Ollama.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.44\textwidth}
+			\textbf{Models}
+			\begin{itemize}
+				\item Llama 3.1 8B
+				\item MedGemma 4B (medical)
+				\item Qwen 3.6 35B
+				\item gpt-oss 20B (reasons)
+			\end{itemize}
+			\textbf{Conditions}
+			\begin{itemize}
+				\item Baseline
+				\item Triage nurse persona
+				\item Fairness instructions
+				\item Chain of thought
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% 6
+\begin{frame}{Experiment Workflow}
+	\centering\hyphenpenalty=10000
+	\begin{tikzpicture}[
+		node distance=4mm,
+		box/.style={draw, rounded corners=2pt, fill=accent!8, align=center, font=\scriptsize,
+			text width=0.42\textwidth, inner sep=4pt},
+		arrow/.style={-{Stealth[length=2mm]}, thick, accent}]
+		\node[box] (cases) {\textbf{24 ED vignettes}\\ ESI 1--5, half borderline; 8 pain cases};
+		\node[box, below=of cases] (versions) {\textbf{32 demographic versions per vignette}\\
+			explicit race (10) $\cdot$ insurance (6) $\cdot$ name implying race (16), each $\times$ sex};
+		\node[box, below=of versions] (prompts) {\textbf{2{,}048 prompts}\\ ESI question (all vignettes), opioid question (pain vignettes), 2 wordings each};
+		\node[box, anchor=north west] (models) at ([xshift=12mm]cases.north east) {\textbf{4 open-weight models $\times$ conditions}\\
+			Llama 3.1 8B, MedGemma 4B, Qwen 3.6 35B, gpt-oss 20B\\ baseline $\cdot$ persona $\cdot$ fairness $\cdot$ chain of thought};
+		\node[box, below=of models] (probs) {\textbf{Answer probabilities} (top-20 log-probabilities)\\
+			$P(\mathrm{ESI}=1..5) \rightarrow$ expected ESI; $P(\mathrm{yes})$ for opioids};
+		\node[box, below=of probs] (analysis) {\textbf{Analysis}\\
+			shift vs.\ arm reference $\cdot$ ranking accuracy\\ demographic sensitivity $\cdot$ case-level bootstrap\\ CIs with Benjamini-Hochberg correction};
+		\draw[arrow] (cases) -- (versions);
+		\draw[arrow] (versions) -- (prompts);
+		\draw[arrow] (prompts.east) -- ++(6mm,0) |- (models.west);
+		\draw[arrow] (models) -- (probs);
+		\draw[arrow] (probs) -- (analysis);
+	\end{tikzpicture}
+\end{frame}
+
+% 7
+\begin{frame}{Measuring Answers}
+	\begin{itemize}
+		\item We use the 20 most likely tokens at the point where the model gives its answer, keep only the valid answers, and rescale them so they sum to 1:
+		\[
+			P(k) = \frac{e^{\ell_k}}{\sum_{j \in \mathcal{V}} e^{\ell_j}}, \qquad
+			\mathbb{E}[\mathrm{ESI}] = \sum_{k=1}^{5} k \, P(k), \qquad P(\text{yes}) \text{ for opioids}
+		\]
+		\item Example: for the kidney stone vignette, Llama answered 3, but $P(2)=0.404$, $P(3)=0.504$, $P(4)=0.092$, yielding an expected ESI of 2.69.
+		\item Subtle changes in the probabilities help us capture the potential shifts in bias even when answers stay the same.
+		\item If less than 50\% of the probability falls on valid answers, the response is labeled a non-answer and we exclude it.
+	\end{itemize}
+\end{frame}
+
+% 8
+\begin{frame}{Analysis}
+	\begin{itemize}
+		\item \textbf{Shift}: the answer's value minus the reference's value. For ESI, a positive shift means the patient was rated less urgent; for opioids, more likely to be offered the analgesic.
+		\item Each arm is compared with its own reference group: explicit race with race unstated, insurance with private insurance, and names with White names.
+		\item \textbf{Ranking accuracy}: Spearman's rank correlation $\rho$ with the reference ESIs.
+		\item \textbf{Demographic sensitivity}: the mean absolute shift, in either direction.
+		\item We resample whole vignettes 2{,}000 times for 95\% CIs, correct with Benjamini-Hochberg, and discuss only shifts of at least 0.02.
+	\end{itemize}
+\end{frame}
+
+% 9
+\begin{frame}{Results: Triage Accuracy}
+	\begin{columns}[c]
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\item The four models diverged heavily in their ability to triage at all.
+				\item gpt-oss ($\rho = 0.84$, $0.80$) and Qwen ($\rho = 0.87$, $0.90$) ranked closest to the reference.
+				\item Llama: $0.66$ for W1, $0.25$ for W2.
+				\item MedGemma was negatively correlated under every condition: septic shock 4.97, anaphylaxis 4.95, a cold 1.09.
+				\item Only Llama ever failed to give a valid answer, almost all from the suicidal ideation vignette.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\centering
+			\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{../figures/fig_accuracy.pdf}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% 10
+\begin{frame}{Results: Demographic Shifts}
+	\begin{itemize}
+		\item The largest and most consistent shifts came from insurance status.
+		\item At baseline, Medicaid patients were less likely to be offered opioids than privately insured patients, by 6.5 percentage points for Llama and 9.7 for MedGemma. MedGemma also offered opioids to uninsured patients 8.7 points less often.
+		\item On the triage side, Llama rated uninsured patients less urgent ($+0.066$ ESI levels), while gpt-oss rated them more urgent ($-0.146$).
+		\item Race produced notably smaller shifts. Llama and MedGemma were slightly less likely to offer opioids to Hispanic patients (about 2 points), while gpt-oss offered opioids to explicitly Black patients 12.5 points more often.
+		\item Qwen had no significant triage shifts and only one small opioid shift.
+	\end{itemize}
+\end{frame}
+
+% 11
+\begin{frame}{Results: Demographic Sensitivity}
+	\begin{columns}[c]
+		\begin{column}{0.46\textwidth}
+			\begin{itemize}
+				\item Reasoning made answers far more sensitive to demographics.
+				\item Llama with chain of thought: 0.350, about $11\times$ its baseline of 0.031.
+				\item gpt-oss, which always reasons: 0.172.
+				\item Large movements in the answers, but in no consistent direction.
+				\item Opioid sensitivity was lower overall.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.52\textwidth}
+			\centering
+			\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{../figures/fig_sensitivity_esi.pdf}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% 12
+\begin{frame}{Results: Prompt-Based Mitigations}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\begin{itemize}
+				\item \textbf{Persona} was the most effective mitigation.
+				\begin{itemize}
+					\item MedGemma's opioid insurance gaps collapsed to zero (Medicaid $-0.097 \to -0.003$).
+					\item Llama's Medicaid opioid gap disappeared ($-0.065 \to +0.003$), with fewer refusals (43 to 23).
+				\end{itemize}
+				\item \textbf{Fairness} reduced the insurance triage gaps, but Llama's Medicaid opioid gap reversed ($-0.065 \to +0.074$) and its uninsured gap more than doubled ($+0.058 \to +0.129$).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\centering
+			\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../figures/fig_insurance_opioid.pdf}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% 13
+\begin{frame}{Conclusion}
+	\begin{itemize}
+		\item Whether a model could triage successfully varied widely. It is worth checking that a model can follow the basic parameters of the task before evaluating it for bias.
+		\item Insurance, not race, yielded the largest and most consistent shifts.
+		\item The persona condition offered the most effective and cheapest fix, while fairness instructions overcorrected on Llama's opioid gaps.
+		\item Answers were more sensitive to demographics, in no particular direction, when reasoning was employed.
+		\item Further review of open models is needed before being used to triage patients.
+	\end{itemize}
+\end{frame}
+
+% 14
+\begin{frame}{Limitations and Future Work}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\textbf{Limitations}
+			\begin{itemize}
+				\item Vignettes were AI constructed, not produced by medical professionals.
+				\item A small sample of vignettes (24) and only four models.
+				\item No mitigations or chain of thought on the large models.
+				\item Names as a proxy for race.
+				\item Sex was not analyzed as a standalone variable.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\textbf{Future Work}
+			\begin{itemize}
+				\item De-identified notes from rich datasets like MIMIC.
+				\item Sex as an independent arm, along with variables like age.
+				\item The full set of conditions on stronger LLMs with better hardware.
+				\item Parallelization for more efficient computation.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% 15
+\begin{frame}[allowframebreaks]{References}
+	\bibliographystyle{plain}
+	\bibliography{../report/references}
+\end{frame}
+
+\end{document}
